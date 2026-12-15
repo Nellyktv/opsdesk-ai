@@ -12,6 +12,16 @@
 
 Браузер обращается к API того же домена. Supabase Auth, клиентский SDK и API-ключи Supabase для этой версии не нужны. Входом управляет [сервер OpsDesk](../apps/api/src/middleware/session.ts).
 
+## Быстрый запуск из GitHub
+
+1. Создайте аккаунты [Supabase](https://supabase.com/dashboard/sign-up) и [Render](https://dashboard.render.com/register). Для обоих приложений достаточно по одному аккаунту на платформу. Для OpsDesk используйте отдельный проект базы данных.
+2. [Подготовьте Supabase](#2-подготовить-отдельный-проект-supabase). До первой миграции отключите Data API в этом проекте. Сохраните строку Session pooler с портом 5432 и паролем базы.
+3. [Создайте пароли для входа в OpsDesk](#4-задать-переменные-окружения). Сохраните полученный JSON в менеджере паролей. Пароль базы используется только в строке подключения.
+4. Откройте [Deploy to Render](https://render.com/deploy?repo=https://github.com/Nellyktv/opsdesk-ai). [Шаблон](../render.yaml) задаёт один веб-сервис Free во Франкфурте. Проверьте план и регион, внесите строку подключения в `OPSDESK_DATABASE_URL` и JSON паролей в `OPSDESK_PASSWORDS`. Подтвердите создание в Render. При таком запуске не нужно вручную создавать второй веб-сервис.
+5. [Проверьте вход и данные](#5-проверить-первый-запуск). По умолчанию включены локальные правила помощника и тестовый приёмник уведомлений. Для работы модели задайте `DEEPSEEK_API_KEY` в Environment после проверки входа. Telegram для финансовой панели не требуется.
+
+Кнопка запускает [установку из публичного репозитория](https://render.com/docs/deploy-to-render). Автоматическая публикация каждого коммита отключена. Для обновлений используйте ручной деплой в Render. После периода без запросов [бесплатный сервис может уснуть](https://render.com/docs/free), поэтому первый ответ после паузы занимает больше времени.
+
 ## 1. Подготовить GitHub
 
 Загрузите в один репозиторий содержимое корня OpsDesk. Рядом с `package.json` должны лежать `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version` и `config.json`. Включите `apps/`, `packages/`, `scripts/`, `demo/`, `docs/`, `eval/` и `n8n/`. Проверьте, что [миграции](../apps/api/prisma/migrations/) и учебные регламенты попали в репозиторий.
@@ -33,18 +43,18 @@ postgresql://<db-user>.<project-ref>:<encoded-password>@<pooler-host>:5432/postg
 
 Сохраните итоговую строку **только в Render** под именем `OPSDESK_DATABASE_URL`. В [схеме Prisma](../apps/api/prisma/schema.prisma) один URL для запросов и миграций. Для этой схемы используйте Session pooler. У Transaction pooler на порту `6543` другие ограничения. [Режимы подключения Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
-## 3. Создать веб-сервис Render
+## 3. Создать веб-сервис Render вручную
 
 В Render откройте **New → Web Service**, подключите репозиторий GitHub и выберите ветку публикации. Используйте [веб-сервис Node.js](https://render.com/docs/web-services). Отдельно публиковать Vite не нужно.
 
-| Поле              | Значение                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| Runtime           | `Node`                                                                               |
-| Root Directory    | Оставьте пустым, если `package.json` рабочего пространства лежит в корне репозитория |
-| Build Command     | `pnpm install --frozen-lockfile --prod=false && pnpm build`                          |
-| Start Command     | `test -n "$OPSDESK_DATABASE_URL" && OPSDESK_PORT="$PORT" pnpm start`                 |
-| Health Check Path | `/api/auth/config`                                                                   |
-| Instances         | `1`                                                                                  |
+| Поле              | Значение                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| Runtime           | `Node`                                                                                               |
+| Root Directory    | Оставьте пустым, если `package.json` рабочего пространства лежит в корне репозитория                 |
+| Build Command     | `pnpm install --frozen-lockfile --prod=false && pnpm build`                                          |
+| Start Command     | `test -n "$OPSDESK_DATABASE_URL" && test -n "$OPSDESK_PASSWORDS" && OPSDESK_PORT="$PORT" pnpm start` |
+| Health Check Path | `/api/auth/config`                                                                                   |
+| Instances         | `1`                                                                                                  |
 
 Файл [`.node-version`](../.node-version) задаёт ветку Node.js 22. Проверьте, что настройка `NODE_VERSION` в панели не переопределяет её более старой версией. [Выбор версии Node.js в Render](https://render.com/docs/node-version)
 

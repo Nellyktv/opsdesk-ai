@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: opsdesk-ai
+    runtime: node
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: test -n "$OPSDESK_DATABASE_URL" && test -n "$OPSDESK_PASSWORDS" && OPSDESK_PORT="$PORT" pnpm start
+    healthCheckPath: /api/auth/config
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: OPSDESK_HOST
+        value: 0.0.0.0
+      - key: OPSDESK_DEMO
+        value: '0'
+      - key: OPSDESK_HTTPS
+        value: '1'
+      - key: OPSDESK_SEED_DEMO
+        value: '1'
+      - key: OPSDESK_DELIVERY
+        value: local
+      - key: OPSDESK_DATABASE_URL
+        sync: false
+      - key: OPSDESK_PASSWORDS
+        sync: false
