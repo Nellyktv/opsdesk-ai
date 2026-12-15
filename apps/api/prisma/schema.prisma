@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("OPSDESK_DATABASE_URL")
+}
+
+model Preview {
+  id String @id @default(uuid())
+  owner String
+  key String
+  hash String
+  base String?
+  content Json
+  created DateTime @default(now())
+  @@index([created])
+}
+
+model Snapshot {
+  id String @id @default(uuid())
+  key String
+  version Int
+  hash String
+  content Json
+  created DateTime @default(now())
+  tickets Ticket[]
+  @@unique([key, version])
+}
+
+model Ticket {
+  id String @id @default(uuid())
+  snapshot Snapshot @relation(fields:[runId],references:[id])
+  runId String
+  doc String
+  state String
+  team String?
+  worker String?
+  revision Int @default(1)
+  history Json
+  @@unique([runId,doc])
+}
+
+model Notice {
+  id String @id @default(uuid())
+  ticketId String
+  team String
+  state String @default("queued")
+  created DateTime @default(now())
+  @@index([state,created])
+}
+
+model Receipt {
+  id String @id
+  received DateTime @default(now())
+}
+
+model Guide {
+  id String @id
+  content Json
+}
+
+model Answer {
+  id String @id @default(uuid())
+  owner String
+  runId String
+  doc String?
+  version String
+  feedback String?
+  created DateTime @default(now())
+}

@@ -1,0 +1,157 @@
+{
+  "name": "OpsDesk · Уведомления",
+  "nodes": [
+    {
+      "name": "Запустить вручную",
+      "id": "f66beae0-0526-4d7e-a4b8-11b7f0684685",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "name": "Каждую минуту",
+      "id": "9e10ac28-7b32-4c26-b979-3ce03f7388ea",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 180],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Проверить очередь",
+      "id": "528ef257-ad28-4e30-aab6-581858b16842",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 70],
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3210/api/service/queue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "OpsDesk API",
+          "id": "OpsDeskLocalAuth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "name": "Доставить в тестовый приёмник",
+      "id": "b1582508-1387-435b-a2a8-20f6e2ee24a3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 70],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:3210/api/service/receive/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "OpsDesk API",
+          "id": "OpsDeskLocalAuth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "name": "Подтвердить",
+      "id": "c74e2aa1-fda2-484f-b0a5-683a0bc4d56d",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 70],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:3210/api/service/ack/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "OpsDesk API",
+          "id": "OpsDeskLocalAuth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Запустить вручную": {
+      "main": [
+        [
+          {
+            "node": "Проверить очередь",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Каждую минуту": {
+      "main": [
+        [
+          {
+            "node": "Проверить очередь",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверить очередь": {
+      "main": [
+        [
+          {
+            "node": "Доставить в тестовый приёмник",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Доставить в тестовый приёмник": {
+      "main": [
+        [
+          {
+            "node": "Подтвердить",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "active": false
+}

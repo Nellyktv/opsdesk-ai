@@ -1,0 +1,39 @@
+{
+  "name": "opsdesk",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.4.1",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev:api": "node scripts/start.mjs dev",
+    "dev:web": "pnpm --filter @opsdesk/web dev",
+    "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 --if-present test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "build": "pnpm typecheck && pnpm --filter @opsdesk/web build",
+    "db:generate": "pnpm --filter @opsdesk/api generate",
+    "start": "node scripts/start.mjs",
+    "test:db": "node scripts/start.mjs test",
+    "test:e2e": "node scripts/start.mjs browser",
+    "eval:deepseek": "node scripts/start.mjs eval-deepseek",
+    "eval": "node scripts/start.mjs eval",
+    "postinstall": "pnpm db:generate",
+    "test:n8n": "node scripts/start.mjs workflow"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.13.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.13.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.71.2",
+    "vitest": "5.0.5",
+    "playwright-core": "1.62.0"
+  }
+}

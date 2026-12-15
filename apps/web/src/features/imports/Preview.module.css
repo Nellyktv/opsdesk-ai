@@ -1,0 +1,58 @@
+:global(.scroll).previewRows {
+  max-height: 357px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.previewRows th {
+  position: sticky;
+  top: 0;
+}
+.previewRows th,
+.previewRows td {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  :global(.fields).previewTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 13px;
+    gap: 12px;
+  }
+  .previewRows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .previewRows table,
+  .previewRows tbody,
+  .previewRows tr {
+    display: block;
+  }
+  .previewRows tr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .previewRows tr:last-child {
+    border: none;
+  }
+  .previewRows td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 3px 0;
+    gap: 8px;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .previewRows td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
