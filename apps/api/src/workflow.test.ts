@@ -318,4 +318,47 @@ describe.skipIf(process.env.OPSDESK_TEST !== '1')('PostgreSQL workflow', () => {
     await db.preview.update({ where: { id: pending.id }, data: { created: new Date(0) } });
     expect((await confirm(pending.id)).statusCode).toBe(404);
   });
+  it('hides inaccessible tasks consistently before and after a replacement import', async () => {
+    const { input, check, confirm, finance } = await prepare('2026-12-20');
+    const runId = (await confirm((await check(input)).id)).json().id;
+    const worker = await client('finance1');
+    const other = await client('operations1');
+    const task = await db.ticket.findFirstOrThrow({ where: { runId, doc: 'WB-102' } });
+    const path = 'cases/' + task.id;
+    const edit = path + '/actions';
+    const take = { action: 'take', revision: 2 };
+    const hidden = (result: Awaited<ReturnType<typeof worker>>) => {
+      expect(result.statusCode).toBe(404);
+      expect(result.json()).toEqual({ code: 'NOT_FOUND' });
+    };
+    expect(
+      (await finance(edit, { action: 'assign', team: 'finance', revision: 1 })).statusCode,
+    ).toBe(200);
+    hidden(await other('cases/nonexistent/actions', take));
+    hidden(await other(path));
+    hidden(await other(edit, take));
+    expect((await worker(path)).statusCode).toBe(200);
+    expect(
+      (await finance(edit, { action: 'assign', team: 'operations', revision: 2 })).statusCode,
+    ).toBe(200);
+    hidden(await worker(path));
+    hidden(await worker(edit, take));
+    hidden(await worker('runs/' + runId + '/card?doc=WB-102'));
+    hidden(await worker('runs/' + runId + '/ask', { question: 'Сумма', doc: 'WB-102' }));
+    expect((await other(path)).statusCode).toBe(200);
+    const previous = await db.ticket.findUniqueOrThrow({ where: { id: task.id } });
+    expect(previous).toMatchObject({ team: 'operations', revision: 3, worker: null });
+    const next = {
+      ...input,
+      payments: { ...input.payments, text: input.payments.text.replace('21600.00', '19000.00') },
+    };
+    expect((await confirm((await check(next)).id)).json().id).not.toBe(runId);
+    hidden(await worker(path));
+    hidden(await worker(edit, take));
+    hidden(await other(edit, take));
+    expect((await finance(edit, take)).statusCode).toBe(409);
+    const director = await client('director');
+    expect((await director(edit, take)).statusCode).toBe(409);
+    expect(await db.ticket.findUnique({ where: { id: task.id } })).toEqual(previous);
+  });
 });

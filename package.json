@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "build": "pnpm typecheck && pnpm --filter @opsdesk/web build",
+    "db:check:supabase": "pnpm --filter @opsdesk/api db:check:supabase",
     "db:generate": "pnpm --filter @opsdesk/api generate",
     "start": "node scripts/start.mjs",
     "test:db": "node scripts/start.mjs test",
@@ -30,10 +31,11 @@
     "eslint": "10.13.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",
+    "playwright-core": "1.62.0",
     "prettier": "3.9.10",
+    "supabase": "3.6.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.71.2",
-    "vitest": "5.0.5",
-    "playwright-core": "1.62.0"
+    "vitest": "5.0.5"
   }
 }

@@ -41,7 +41,7 @@
 postgresql://<db-user>.<project-ref>:<encoded-password>@<pooler-host>:5432/postgres?sslmode=require
 ```
 
-Сохраните итоговую строку **только в Render** под именем `OPSDESK_DATABASE_URL`. В [схеме Prisma](../apps/api/prisma/schema.prisma) один URL для запросов и миграций. Для этой схемы используйте Session pooler. У Transaction pooler на порту `6543` другие ограничения. [Режимы подключения Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
+Для публикации сохраните итоговую строку в Render под именем `OPSDESK_DATABASE_URL`. Для [проверки подключения без миграций](../supabase/README.md) используйте отдельный локальный файл `.env.supabase`. В [схеме Prisma](../apps/api/prisma/schema.prisma) один URL для запросов и миграций. Для этой схемы используйте Session pooler. У Transaction pooler на порту `6543` другие ограничения. [Режимы подключения Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
 ## 3. Создать веб-сервис Render вручную
 

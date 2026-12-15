@@ -45,19 +45,34 @@ export const applyAction = (
   };
 };
 
+const accessibleTicket = (user: Account, id: string) => {
+  const team = accounts[user].team;
+  return team ? { id, team } : { id };
+};
+
 export const changeCase = async (user: Account, id: string, command: Action) =>
   db.$transaction(async (tx) => {
+    const where = accessibleTicket(user, id);
     const record = await tx.ticket.findUnique({
-      where: { id },
+      where,
       include: { snapshot: { select: { key: true, version: true } } },
     });
     if (!record) throw missing();
     const { key, version } = record.snapshot;
     await lock(tx, key);
-    if ((await latest(tx, key))?.id !== record.runId) throw stale();
+    if ((await latest(tx, key))?.id !== record.runId) {
+      if (accounts[user].team) throw missing();
+      throw stale();
+    }
     const data = applyAction(ticketSchema.parse(record), user, command, version);
-    const updated = await tx.ticket.updateMany({ where: { id, revision: record.revision }, data });
-    if (!updated.count) throw stale();
+    const updated = await tx.ticket.updateMany({
+      where: { ...where, revision: record.revision },
+      data,
+    });
+    if (!updated.count) {
+      if (accounts[user].team && !(await tx.ticket.count({ where }))) throw missing();
+      throw stale();
+    }
     if (command.action === 'assign' && data.team) {
       await tx.notice.updateMany({
         where: { ticketId: id, state: { in: ['failed', 'queued'] } },
@@ -69,7 +84,10 @@ export const changeCase = async (user: Account, id: string, command: Action) =>
   });
 
 export const locate = async (user: Account, id: string) => {
-  const ticket = await db.ticket.findUnique({ where: { id } });
+  const ticket = await db.ticket.findUnique({
+    where: accessibleTicket(user, id),
+    select: { runId: true, doc: true },
+  });
   if (!ticket) throw missing();
   await getCard(user, ticket.runId, ticket.doc);
   return { runId: ticket.runId, doc: ticket.doc };
