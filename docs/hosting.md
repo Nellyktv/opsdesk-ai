@@ -79,7 +79,9 @@ postgresql://<db-user>.<project-ref>:<encoded-password>@<pooler-host>:5432/postg
 | `DEEPSEEK_API_KEY`     | Необязательный серверный секрет DeepSeek. Включает Flash после перезапуска                          |
 | `OPSDESK_DELIVERY`     | `local` — встроенный получатель без внешних сообщений                                               |
 
-**Импорт файла.** В Environment выберите Environment Variables → Add Variable → Import from .env. Если файл уже загружен через Secret Files с точным именем `.env`, сервер прочитает его по пути `/etc/secrets/.env`. Значения из Environment Variables имеют приоритет. На Render вход по паролю и защищённые cookies включаются автоматически. [Документация Render](https://render.com/docs/configure-environment-variables)
+**Отдельный пароль базы на Render.** Если в `OPSDESK_DATABASE_URL` уже указан адрес базы и пользователь, а пароль пуст или остался шаблон `[YOUR-PASSWORD]`, добавьте в Environment Variables ключ `OPSDESK_DATABASE_PASSWORD`. Значение — сам пароль PostgreSQL без URL-кодирования и дополнительных кавычек. Сохраните изменения через Save and deploy. Сервер закодирует пароль при запуске. Полный URL со своим паролем имеет приоритет. Пароли для входа в панель остаются в `OPSDESK_PASSWORDS`.
+
+**Импорт файла.** В Environment выберите Environment Variables → Add Variable → Import from .env. Если файл уже загружен через Secret Files с точным именем `.env`, сервер прочитает его по пути `/etc/secrets/.env`. Значения из Environment Variables имеют приоритет. Если в URL сервиса пропущен пароль и отдельный пароль не задан, разрешён полный URL из Secret File только при совпадении всех остальных частей строки подключения. На Render вход по паролю и защищённые cookies включаются автоматически. [Документация Render](https://render.com/docs/configure-environment-variables)
 
 **Как подготовить пароли.** В локальном терминале Node.js следующая команда создаст JSON с уникальными случайными паролями. Выполняйте её в приватном окне без записи экрана. Сохраните результат в менеджере паролей и скопируйте целиком в значение `OPSDESK_PASSWORDS` без внешних кавычек. Не добавляйте вывод в документацию или журнал сборки.
 

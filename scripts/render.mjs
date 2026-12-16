@@ -33,6 +33,25 @@ const databaseIssue = (value) => {
   if (!url.password || /^%5BYOUR-(DATABASE-)?PASSWORD%5D$/i.test(url.password)) return 'password';
 };
 
+const completeDatabase = (value, env, secret, source) => {
+  if (databaseIssue(value) !== 'password') return value;
+  const url = new URL(value);
+  const password =
+    env.OPSDESK_DATABASE_PASSWORD || (source === 'file' && secret.OPSDESK_DATABASE_PASSWORD);
+  if (password && !/[\r\n]/.test(password)) {
+    url.password = encodeURIComponent(password);
+    return url.href;
+  }
+
+  // Never send a password taken from a file to a different database or role.
+  const fallback = normalize('OPSDESK_DATABASE_URL', secret.OPSDESK_DATABASE_URL ?? '');
+  if (source === 'file' || /[\r\n]/.test(fallback) || databaseIssue(fallback)) return value;
+  const other = new URL(fallback);
+  url.password = '';
+  other.password = '';
+  return url.href === other.href ? fallback : value;
+};
+
 const validPasswords = (value) => {
   try {
     const passwords = JSON.parse(value);
@@ -64,16 +83,19 @@ export const configureRender = (env, read = readFileSync) => {
   for (const key of ['OPSDESK_DATABASE_URL', 'OPSDESK_PASSWORDS']) {
     const source = env[key] === undefined && secret[key] !== undefined ? 'file' : 'environment';
     const raw = source === 'file' ? secret[key] : env[key];
-    const value = normalize(key, raw ?? '');
+    let value = normalize(key, raw ?? '');
     let issue;
     if (raw === undefined) issue = 'missing';
     else if (!value) issue = 'empty';
     else if (/[\r\n]/.test(value)) issue = 'multiline';
-    else if (key === 'OPSDESK_DATABASE_URL') issue = databaseIssue(value);
-    else if (!validPasswords(value)) issue = 'json';
+    else if (key === 'OPSDESK_DATABASE_URL') {
+      value = completeDatabase(value, env, secret, source);
+      issue = databaseIssue(value);
+    } else if (!validPasswords(value)) issue = 'json';
     if (issue) issues.push(key + ' [' + issue + ':' + source + ']');
     else env[key] = value;
   }
+  delete env.OPSDESK_DATABASE_PASSWORD;
   if (issues.length) throw new Error('RENDER_CONFIG_REQUIRED: ' + issues.join(', '));
   env.NODE_ENV = 'production';
   env.OPSDESK_HOST = '0.0.0.0';

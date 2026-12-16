@@ -101,3 +101,68 @@ it.each([undefined, 'invalid-json', '{}'])('rejects missing or invalid roles %#'
     ),
   ).toThrow(/RENDER_CONFIG_REQUIRED: OPSDESK_PASSWORDS/);
 });
+
+const noPassword = database.replace('synthetic', '');
+const fileWith = (url) => () => 'OPSDESK_DATABASE_URL=' + url;
+
+it.each([
+  noPassword,
+  noPassword.replace(':@', '@'),
+  noPassword.replace(':@', ':[YOUR-DATABASE-PASSWORD]@'),
+])('uses an exact matching file connection for an incomplete dashboard URL %#', (input) => {
+  const env = { RENDER: 'true', ...params, OPSDESK_DATABASE_URL: input };
+  configureRender(env, fileWith(database));
+  expect(env.OPSDESK_DATABASE_URL).toBe(database);
+});
+
+it.each([
+  database.replace('db.invalid', 'different.invalid'),
+  database.replace('test:', 'other:'),
+  database.replace('/postgres', '/other'),
+  database.replace('5432', '6543'),
+  database + '?sslmode=disable',
+  database.replace('synthetic', '[YOUR-PASSWORD]'),
+])('does not borrow a secret from a different or incomplete connection %#', (input) => {
+  const env = { RENDER: 'true', ...params, OPSDESK_DATABASE_URL: noPassword };
+  expect(() => configureRender(env, fileWith(input))).toThrow(
+    /OPSDESK_DATABASE_URL \[password:environment\]/,
+  );
+});
+
+it('encodes a separate raw password once and removes the extra variable from child processes', () => {
+  const raw = 'x%20y$&?@:#/+ !';
+  const env = {
+    RENDER: 'true',
+    ...params,
+    OPSDESK_DATABASE_URL: noPassword + '?sslmode=require',
+    OPSDESK_DATABASE_PASSWORD: raw,
+  };
+  configureRender(env, fileWith(database));
+  const parsed = new URL(env.OPSDESK_DATABASE_URL);
+  expect(decodeURIComponent(parsed.password)).toBe(raw);
+  expect(parsed.search).toBe('?sslmode=require');
+  expect(env).not.toHaveProperty('OPSDESK_DATABASE_PASSWORD');
+});
+
+it('keeps a complete dashboard URL and ignores a separate password', () => {
+  const env = { RENDER: 'true', ...params, OPSDESK_DATABASE_PASSWORD: 'unused' };
+  configureRender(env, fileWith(database.replace('synthetic', 'other')));
+  expect(env.OPSDESK_DATABASE_URL).toBe(database);
+  expect(env).not.toHaveProperty('OPSDESK_DATABASE_PASSWORD');
+});
+
+it('never merges a file password with a different dashboard target', () => {
+  const env = { RENDER: 'true', ...params, OPSDESK_DATABASE_URL: noPassword };
+  expect(() => configureRender(env, () => 'OPSDESK_DATABASE_PASSWORD=other')).toThrow(
+    /password:environment/,
+  );
+});
+
+it('supports a separate password in the same secret file', () => {
+  const env = { RENDER: 'true', OPSDESK_PASSWORDS: passwords };
+  configureRender(
+    env,
+    () => 'OPSDESK_DATABASE_URL=' + noPassword + '\nOPSDESK_DATABASE_PASSWORD=synthetic',
+  );
+  expect(env.OPSDESK_DATABASE_URL).toBe(database);
+});
