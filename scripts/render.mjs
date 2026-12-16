@@ -57,10 +57,23 @@ const completeDatabase = (value, env, secret, source) => {
 const configurePooler = (env, secret) => {
   const target = env.OPSDESK_SUPABASE_POOLER;
   if (target === undefined) return;
-  if (!/^postgres\.[a-z0-9]{20}@aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(target))
+  if (
+    !/^(?:postgres|opsdesk_app)\.[a-z0-9]{20}@aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(
+      target,
+    )
+  )
     throw new Error('RENDER_CONFIG_REQUIRED: OPSDESK_SUPABASE_POOLER [format:environment]');
 
   const endpoint = new URL('postgresql://' + target + ':5432/postgres?sslmode=require');
+  if (target.startsWith('opsdesk_app.')) {
+    endpoint.searchParams.set('schema', 'opsdesk');
+    const appPassword = env.OPSDESK_DATABASE_PASSWORD || secret.OPSDESK_DATABASE_PASSWORD;
+    if (!appPassword || /[\r\n]/.test(appPassword))
+      throw new Error('RENDER_CONFIG_REQUIRED: OPSDESK_DATABASE_PASSWORD [missing:environment]');
+    env.OPSDESK_DATABASE_PASSWORD = appPassword;
+    env.OPSDESK_DATABASE_URL = endpoint.href;
+    return;
+  }
   const raw = env.OPSDESK_DATABASE_URL ?? secret.OPSDESK_DATABASE_URL ?? '';
   const value = normalize('OPSDESK_DATABASE_URL', raw);
   const password = env.OPSDESK_DATABASE_PASSWORD || secret.OPSDESK_DATABASE_PASSWORD;

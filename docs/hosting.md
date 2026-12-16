@@ -31,7 +31,7 @@
 ## 2. Подготовить отдельный проект Supabase
 
 1. Создайте проект под демонстрацию. Выберите регион рядом с будущим веб-сервисом.
-2. Перед миграциями отключите Data API в этом **отдельном** проекте. OpsDesk подключается напрямую через Prisma. Его [миграция](../apps/api/prisma/migrations/20261215000000_initial/migration.sql) создаёт таблицы в `public` без политик RLS. На общем проекте отключение API может затронуть другие приложения. [Защита Data API в Supabase](https://supabase.com/docs/guides/api/securing-your-api)
+2. Перед миграциями отключите Data API в этом **отдельном** проекте. OpsDesk подключается напрямую через Prisma. При стандартном подключении без параметра schema [миграция](../apps/api/prisma/migrations/20261215000000_initial/migration.sql) создаёт таблицы в `public` без политик RLS. Для выделенной роли ниже используется закрытая схема `opsdesk`. Не добавляйте её в список схем Data API. На общем проекте отключение API может затронуть другие приложения. [Защита Data API в Supabase](https://supabase.com/docs/guides/api/securing-your-api)
 3. Подготовьте пользователя базы для Prisma с правами на применение миграций и работу с таблицами приложения. В панели проекта откройте **Connect → Session pooler** и скопируйте строку подключения на порту `5432`. Конкретный адрес и идентификатор проекта берите из своей панели. [Supabase для Prisma](https://supabase.com/docs/guides/database/prisma)
 4. Укажите пароль выбранного пользователя БД. [Специальные символы в логине и пароле кодируются для URL](https://www.prisma.io/docs/orm/reference/connection-urls). Сохраните параметры из панели. Для шифрования соединения добавьте `sslmode=require` через `?` для первого параметра или `&` для следующего.
 
@@ -42,6 +42,18 @@ postgresql://<db-user>.<project-ref>:<encoded-password>@<pooler-host>:5432/postg
 ```
 
 Для публикации сохраните итоговую строку в Render под именем `OPSDESK_DATABASE_URL`. Для [проверки подключения без миграций](../supabase/README.md) используйте отдельный локальный файл `.env.supabase`. В [схеме Prisma](../apps/api/prisma/schema.prisma) один URL для запросов и миграций. Для этой схемы используйте Session pooler. У Transaction pooler на порту `6543` другие ограничения. [Режимы подключения Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+### Изолированная схема для нового стенда
+
+В пустом проекте примените [миграцию Supabase](../supabase/migrations/20261216021443_create_opsdesk_app.sql) один раз с административными правами. Она создаёт отключённую роль `opsdesk_app` и схему `opsdesk`, выдаёт права USAGE и CREATE только на эту схему. Настройте LOGIN и отдельный случайный пароль для роли через защищённое администрирование PostgreSQL. Храните пароль в менеджере паролей и переменной Render `OPSDESK_DATABASE_PASSWORD`. Не добавляйте его в файлы миграций.
+
+Для этой роли укажите в Start Command собственные project-ref и pooler-host из Session pooler.
+
+```sh
+OPSDESK_SUPABASE_POOLER='opsdesk_app.<project-ref>@<pooler-host>' pnpm start
+```
+
+Сервер использует порт 5432, TLS и параметр `schema=opsdesk`. В этом режиме `OPSDESK_DATABASE_URL` из Render игнорируется. Пароли для входа в панель остаются в `OPSDESK_PASSWORDS`. Смена схемы не переносит существующие данные. В исходной миграции Prisma для пустого стенда удалена команда создания public. Если вы применяли предыдущую версию, учитывайте изменение её контрольной суммы и не сбрасывайте рабочую базу.
 
 ## 3. Создать веб-сервис Render вручную
 

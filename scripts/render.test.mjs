@@ -212,3 +212,26 @@ it.each([
     /^RENDER_CONFIG_REQUIRED: OPSDESK_(SUPABASE_POOLER|DATABASE_URL|DATABASE_PASSWORD) \[[a-z]+:environment\]$/,
   );
 });
+
+it('pins the restricted application role to its own schema', () => {
+  const env = {
+    ...poolerParams,
+    OPSDESK_SUPABASE_POOLER: pooler.replace('postgres.', 'opsdesk_app.'),
+    OPSDESK_DATABASE_PASSWORD: 'only-for-test',
+    OPSDESK_DATABASE_URL: 'obsolete',
+  };
+  configureRender(env, () => '');
+  const url = new URL(env.OPSDESK_DATABASE_URL);
+  expect(url.username).toBe('opsdesk_app.abcdefghijklmnopqrst');
+  expect(url.searchParams.get('schema')).toBe('opsdesk');
+  expect(url.searchParams.get('sslmode')).toBe('require');
+});
+
+it('blocks unexpected database roles', () => {
+  const env = {
+    ...poolerParams,
+    OPSDESK_SUPABASE_POOLER: pooler.replace('postgres.', 'other.'),
+    OPSDESK_DATABASE_PASSWORD: 'only-for-test',
+  };
+  expect(() => configureRender(env, () => '')).toThrow(/OPSDESK_SUPABASE_POOLER/);
+});
