@@ -1,5 +1,6 @@
 import { BookOpen, Bell, ClipboardList, CloudUpload, LayoutDashboard } from 'lucide-react';
-import { accounts, type Account } from '@opsdesk/shared';
+import type { Viewer } from '../shared/viewer';
+import { accounts } from '@opsdesk/shared';
 
 const ROUTES = [
   { id: 'runs', Icon: LayoutDashboard },
@@ -8,8 +9,9 @@ const ROUTES = [
   { id: 'knowledge', Icon: BookOpen },
   { id: 'notices', Icon: Bell },
 ] as const;
-export const allowed = (user: Account) =>
-  ROUTES.filter(
-    ({ id }) =>
-      (id !== 'imports' || user === 'accountant') && (id !== 'notices' || !accounts[user].team),
+export const allowed = (user: Viewer) =>
+  ROUTES.filter(({ id }) =>
+    user === 'guest'
+      ? ['runs', 'cases', 'knowledge'].includes(id)
+      : (id !== 'imports' || user === 'accountant') && (id !== 'notices' || !accounts[user].team),
   );

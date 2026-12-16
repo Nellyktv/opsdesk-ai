@@ -1,13 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  accounts,
-  teamSchema,
-  type Account,
-  type Action,
-  type Card,
-  type Guide,
-} from '@opsdesk/shared';
+import { accounts, teamSchema, type Action, type Card, type Guide } from '@opsdesk/shared';
+import type { Viewer } from '../../shared/viewer';
 import { Sparkles } from 'lucide-react';
 import { getCard, saveAction } from '../../api/cases.api';
 import { Problem } from '../../shared/components/Problem';
@@ -20,7 +14,7 @@ import { Assistant } from '../assistant/Assistant';
 import t from '../../shared/i18n/ru.json';
 
 interface Props {
-  user: Account;
+  user: Viewer;
   id: string;
   doc: string;
   onClose: () => void;
@@ -33,7 +27,7 @@ interface WorkProps extends Props {
 
 const Work = ({ user, id, doc, card, guide, onOpen }: WorkProps) => {
   const { ticket, row } = card;
-  const manager = !accounts[user].team;
+  const manager = user !== 'guest' && !accounts[user].team;
   const [team, setTeam] = useState(guide?.team ?? 'finance');
   const [note, setNote] = useState('');
   const noteField = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +51,7 @@ const Work = ({ user, id, doc, card, guide, onOpen }: WorkProps) => {
       ? ['submit']
       : canReview
         ? ['return', 'close']
-        : !manager && ticket?.team && ticket.state === 'new'
+        : user !== 'guest' && !manager && ticket?.team && ticket.state === 'new'
           ? ['take']
           : [];
   const link = ticket ? '\n' + new URL(routePaths.case + ticket.id, location.origin).href : '';

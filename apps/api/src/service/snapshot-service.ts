@@ -51,18 +51,14 @@ export const preview = async (user: Account, input: Upload) => {
   };
 };
 
-const copyTickets = async (
-  tx: Tx,
+export const deriveTickets = (
   runId: string,
   version: number,
   data: DataSet,
-  base: string | null,
+  prior: { content: unknown; tickets: { doc: string }[] } | null,
   user: Account,
   created: Date,
 ) => {
-  const prior = base
-    ? await tx.snapshot.findUnique({ where: { id: base }, include: { tickets: true } })
-    : null;
   const oldRows = new Map(
     prior ? dataSchema.parse(prior.content).run.rows.map((row) => [row.id, row]) : [],
   );
@@ -103,6 +99,21 @@ const copyTickets = async (
       revision: (ticket?.revision ?? 0) + 1,
     });
   }
+  return { old, next, cancelled };
+};
+const copyTickets = async (
+  tx: Tx,
+  runId: string,
+  version: number,
+  data: DataSet,
+  base: string | null,
+  user: Account,
+  created: Date,
+) => {
+  const prior = base
+    ? await tx.snapshot.findUnique({ where: { id: base }, include: { tickets: true } })
+    : null;
+  const { old, next, cancelled } = deriveTickets(runId, version, data, prior, user, created);
   if (next.length) await tx.ticket.createMany({ data: next });
   if (cancelled.length)
     await tx.notice.updateMany({
@@ -214,7 +225,11 @@ const load = async (user: Account, id: string) => {
 };
 
 export const getRun = async (user: Account, id: string) => {
-  const { data, active, tickets, team, version } = await load(user, id);
+  return describeRun(id, await load(user, id));
+};
+
+export const describeRun = (id: string, snapshot: Awaited<ReturnType<typeof load>>) => {
+  const { data, active, tickets, team, version } = snapshot;
   const { profile, start, end, run } = data;
   const rows = run.rows
     .filter((r) => !team || tickets.has(r.id))
@@ -244,7 +259,11 @@ export const getRun = async (user: Account, id: string) => {
 };
 
 export const getCard = async (user: Account, id: string, doc: string) => {
-  const { data, active, tickets, team, version } = await load(user, id);
+  return describeCard(doc, await load(user, id));
+};
+
+export const describeCard = (doc: string, snapshot: Awaited<ReturnType<typeof load>>) => {
+  const { data, active, tickets, team, version } = snapshot;
   const ticket = tickets.get(doc) ?? null;
   const row = data.run.rows.find((r) => r.id === doc) ?? null;
   if (!ticket && (team || !row)) throw missing();

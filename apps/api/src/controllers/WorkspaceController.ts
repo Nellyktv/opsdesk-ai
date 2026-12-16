@@ -1,3 +1,4 @@
+import { cardQuery, questionSchema } from './queries';
 import { z } from 'zod';
 import {
   actionSchema,
@@ -13,10 +14,6 @@ import { ask, feedback } from '../service/assistant-service';
 import { changeCase, locate } from '../service/case-service';
 import { notices, retry } from '../integrations/n8n/outbox';
 
-const questionSchema = z.object({
-  question: z.string().trim().min(1).max(600),
-  doc: z.string().max(160).optional(),
-});
 export const workspace = {
   preview: async (user: Account, body: unknown) => {
     const example = z.object({ example: profileSchema }).safeParse(body);
@@ -35,7 +32,7 @@ export const workspace = {
   run: getRun,
   guides: getGuides,
   card: (user: Account, id: string, query: unknown) =>
-    getCard(user, id, z.object({ doc: z.string().min(1) }).parse(query).doc),
+    getCard(user, id, cardQuery.parse(query).doc),
   locate,
   change: (user: Account, id: string, body: unknown) =>
     changeCase(user, id, actionSchema.parse(body)),

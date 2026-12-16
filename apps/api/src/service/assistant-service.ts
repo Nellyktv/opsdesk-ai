@@ -91,11 +91,15 @@ export const explain = async (
   selected: string | undefined,
   run: Detail,
   guides: Guide[],
+  policy: 'local' | 'configured' = 'configured',
 ) => {
   if (selected && !run.rows.some((r) => r.id === selected)) throw missing();
   const { doc, invalid } = resolveDoc(question, selected, run);
   const local = suggest(question, doc, invalid);
-  const { plan, mode } = await classify(question, doc, local);
+  const { plan, mode } =
+    policy === 'local'
+      ? { plan: local, mode: 'local' as const }
+      : await classify(question, doc, local);
   const { intent } = plan;
   const facts = run.rows
     .filter((row) =>

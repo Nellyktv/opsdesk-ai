@@ -1,3 +1,4 @@
+import { showcase } from '../shared/viewer';
 export const routePaths = {
   runs: '#/runs',
   cases: '#/cases',
@@ -13,6 +14,6 @@ export const readRoute = () => {
     (Object.keys(routePaths) as Page[]).find((key) => routePaths[key] === link) ?? 'runs';
   return {
     page,
-    ticket: link.startsWith(routePaths.case) ? link.slice(routePaths.case.length) : '',
+    ticket: !showcase && link.startsWith(routePaths.case) ? link.slice(routePaths.case.length) : '',
   };
 };

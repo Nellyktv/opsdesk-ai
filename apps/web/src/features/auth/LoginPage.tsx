@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { accountSchema, type Account } from '@opsdesk/shared';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 import { getConfig, login } from '../../api/auth.api';
 import t from '../../shared/i18n/ru.json';
 import { Problem } from '../../shared/components/Problem';
@@ -29,7 +29,15 @@ export const LoginPage = ({ onLogin }: Props) => {
           <Brand />
           <ThemeSwitch />
         </div>
-        <h1>{t.loginTitle}</h1>
+        <div className="stack compact">
+          <h1>{t.loginTitle}</h1>
+          <p>{t.demoIntro}</p>
+          <a className="primary button" href="/?demo=1">
+            <Play aria-hidden="true" />
+            {t.openDemo}
+          </a>
+        </div>
+        <h2 className="teamLogin">{t.teamLogin}</h2>
         {config.data?.demo && <p>{t.loginText}</p>}
         <label>
           {t.role}
@@ -54,7 +62,7 @@ export const LoginPage = ({ onLogin }: Props) => {
           </label>
         )}
         <Problem error={auth.error || config.error} />
-        <button className="primary" disabled={!config.data || auth.isPending}>
+        <button disabled={!config.data || auth.isPending}>
           {t.login}
           <ArrowRight />
         </button>

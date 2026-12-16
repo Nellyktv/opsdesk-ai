@@ -319,6 +319,25 @@ nav a {
   padding: 34px;
   box-shadow: 0 16px 54px #10273715;
 }
+.login p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.teamLogin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.teamLogin::before,
+.teamLogin::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 .login h1 {
   font-size: 28px;
 }

@@ -13,6 +13,7 @@ import { Problem } from '../shared/components/Problem';
 import { ThemeSwitch } from '../shared/components/ThemeSwitch';
 import { Brand } from '../shared/components/Brand';
 import t from '../shared/i18n/ru.json';
+import { showcase } from '../shared/viewer';
 import { allowed } from './AllRoutes';
 import { routePaths, readRoute } from './routePaths';
 
@@ -22,8 +23,9 @@ export const AppRouter = () => {
     queryKey: ['session'],
     queryFn: ({ signal }) => getMe(signal),
     retry: false,
+    enabled: !showcase,
   });
-  const user = session.data?.user;
+  const user = showcase ? 'guest' : session.data?.user;
   const [route, setRoute] = useState(readRoute);
   const [selected, setSelected] = useState('');
   const [doc, setDoc] = useState('');
@@ -39,7 +41,7 @@ export const AppRouter = () => {
     queryKey: ['runs', user],
     queryFn: ({ signal }) => getRuns(signal),
     enabled: !!user,
-    refetchInterval: 20000,
+    refetchInterval: showcase ? false : 20000,
   });
   const target = useQuery({
     queryKey: ['target', user, route.ticket],
@@ -54,7 +56,7 @@ export const AppRouter = () => {
       location.reload();
     },
   });
-  if (session.isPending) return <main className="login">{t.loading}</main>;
+  if (!showcase && session.isPending) return <main className="login">{t.loading}</main>;
   if (!user) return <LoginPage onLogin={() => void session.refetch()} />;
   const nav = allowed(user);
   const page = nav.find((r) => r.id === route.page)?.id ?? 'runs';
@@ -92,7 +94,7 @@ export const AppRouter = () => {
             title={session.data?.demo ? t.switch : t.leave}
             aria-label={t.leave}
             disabled={leave.isPending}
-            onClick={() => leave.mutate()}
+            onClick={() => (showcase ? location.assign('/') : leave.mutate())}
           >
             <LogOut />
           </button>
@@ -100,10 +102,12 @@ export const AppRouter = () => {
       </aside>
       <div className="workspace">
         <header>
-          <span>{session.data?.demo ? t.organization : t.office}</span>
+          <span>{showcase ? t.demo : session.data?.demo ? t.organization : t.office}</span>
           <ChevronRight />
           <strong>{t[page]}</strong>
-          {session.data?.demo && <small className="demo">{t.demo}</small>}
+          {(showcase || session.data?.demo) && (
+            <small className="demo">{showcase ? t.viewOnly : t.demo}</small>
+          )}
           <ThemeSwitch />
         </header>
         <main className="content">

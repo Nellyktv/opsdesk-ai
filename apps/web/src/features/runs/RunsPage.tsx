@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, Upload, Sparkles } from 'lucide-react';
-import { accounts, type Account, type Version } from '@opsdesk/shared';
+import type { Viewer } from '../../shared/viewer';
+import { accounts, type Version } from '@opsdesk/shared';
 import { versionName } from '../../shared/utils/display';
 import { Problem } from '../../shared/components/Problem';
 import { Panel } from '../../shared/components/Panel';
@@ -13,7 +14,7 @@ import { RunSummary } from './components/RunSummary';
 import styles from './RunsPage.module.css';
 
 interface Props {
-  user: Account;
+  user: Viewer;
   versions: Version[];
   id: string;
   tasks: boolean;
@@ -63,7 +64,7 @@ export const RunsPage = ({ user, versions, id, tasks, doc, onSelect, onDoc }: Pr
       ) : (
         <div className="block">{t.noRuns}</div>
       )}
-      {accounts[user].team && <p>{t.deptOnly}</p>}
+      {user !== 'guest' && accounts[user].team && <p>{t.deptOnly}</p>}
       <Problem error={run.error} />
       {run.isFetching && !run.data && <p>{t.loading}</p>}
       {run.data && (

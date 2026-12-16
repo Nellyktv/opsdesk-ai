@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { feedbackSchema } from '@opsdesk/shared';
+import { showcase } from '../../shared/viewer';
 import { ask, feedback } from '../../api/assistant.api';
 import { Problem } from '../../shared/components/Problem';
 import { money } from '../../shared/utils/display';
@@ -98,20 +99,21 @@ export const Assistant = ({ id, doc, onOpen, onDraft }: Props) => {
               )}
             </>
           )}
-          {rate.isSuccess ? (
-            <p>{t.thanks}</p>
-          ) : (
-            <details>
-              <summary>{t.feedback}</summary>
-              <div className="actions">
-                {feedbackSchema.options.map((k) => (
-                  <button key={k} disabled={rate.isPending} onClick={() => rate.mutate(k)}>
-                    {t[k]}
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
+          {!showcase &&
+            (rate.isSuccess ? (
+              <p>{t.thanks}</p>
+            ) : (
+              <details>
+                <summary>{t.feedback}</summary>
+                <div className="actions">
+                  {feedbackSchema.options.map((k) => (
+                    <button key={k} disabled={rate.isPending} onClick={() => rate.mutate(k)}>
+                      {t[k]}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            ))}
         </div>
       )}
     </div>

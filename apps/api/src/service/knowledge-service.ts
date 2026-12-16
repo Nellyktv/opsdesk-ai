@@ -3,7 +3,8 @@ import { guideSchema, guidesSchema } from '@opsdesk/shared';
 import { db } from './db';
 
 const FILES = { short: 'shortfall', missing: 'missing', extra: 'excess' };
-export const seedGuides = async () => {
+export const readGuides = async () => {
+  const guides = [];
   for (const [id, file] of Object.entries(FILES)) {
     const raw = await readFile(
       new URL('../../../../demo/knowledge/' + file + '.md', import.meta.url),
@@ -21,6 +22,13 @@ export const seedGuides = async () => {
         .map((line) => line.replace(/^\d+\. /, '')),
       warning: lines.at(-1),
     });
+    guides.push(content);
+  }
+  return guides;
+};
+export const seedGuides = async () => {
+  for (const content of await readGuides()) {
+    const { id } = content;
     await db.guide.upsert({ where: { id }, update: { content }, create: { id, content } });
   }
 };
