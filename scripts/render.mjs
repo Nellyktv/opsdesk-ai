@@ -52,6 +52,40 @@ const completeDatabase = (value, env, secret, source) => {
   return url.href === other.href ? fallback : value;
 };
 
+// The Render service can pin the non-secret Session pooler address independently
+// of the password. Never transfer credentials from a URL for a different target.
+const configurePooler = (env, secret) => {
+  const target = env.OPSDESK_SUPABASE_POOLER;
+  if (target === undefined) return;
+  if (!/^postgres\.[a-z0-9]{20}@aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(target))
+    throw new Error('RENDER_CONFIG_REQUIRED: OPSDESK_SUPABASE_POOLER [format:environment]');
+
+  const endpoint = new URL('postgresql://' + target + ':5432/postgres?sslmode=require');
+  const raw = env.OPSDESK_DATABASE_URL ?? secret.OPSDESK_DATABASE_URL ?? '';
+  const value = normalize('OPSDESK_DATABASE_URL', raw);
+  const password = env.OPSDESK_DATABASE_PASSWORD || secret.OPSDESK_DATABASE_PASSWORD;
+  if (password) {
+    env.OPSDESK_DATABASE_PASSWORD = password;
+  } else if (value.includes('://')) {
+    if (!/^postgres(ql)?:\/\//i.test(value) || !URL.canParse(value))
+      throw new Error('RENDER_CONFIG_REQUIRED: OPSDESK_DATABASE_URL [protocol:environment]');
+    const input = new URL(value);
+    if (
+      input.username !== endpoint.username ||
+      input.host !== endpoint.host ||
+      input.pathname !== endpoint.pathname ||
+      input.hash ||
+      (input.search && input.search !== endpoint.search)
+    )
+      throw new Error('RENDER_CONFIG_REQUIRED: OPSDESK_DATABASE_URL [target:environment]');
+    endpoint.password = input.password;
+  } else if (value && !/[\r\n]/.test(value)) {
+    // Older manual setups stored just the database password in the URL field.
+    env.OPSDESK_DATABASE_PASSWORD = value;
+  }
+  env.OPSDESK_DATABASE_URL = endpoint.href;
+};
+
 const validPasswords = (value) => {
   try {
     const passwords = JSON.parse(value);
@@ -70,6 +104,7 @@ const validPasswords = (value) => {
 export const configureRender = (env, read = readFileSync) => {
   if (env.RENDER !== 'true') return;
   const secret = readSecretFile(read);
+  configurePooler(env, secret);
   for (const key of [
     'OPSDESK_SEED_DEMO',
     'OPSDESK_DELIVERY',

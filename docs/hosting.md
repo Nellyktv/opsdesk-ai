@@ -81,6 +81,14 @@ postgresql://<db-user>.<project-ref>:<encoded-password>@<pooler-host>:5432/postg
 
 **Отдельный пароль базы на Render.** Если в `OPSDESK_DATABASE_URL` уже указан адрес базы и пользователь, а пароль пуст или остался шаблон `[YOUR-PASSWORD]`, добавьте в Environment Variables ключ `OPSDESK_DATABASE_PASSWORD`. Значение — сам пароль PostgreSQL без URL-кодирования и дополнительных кавычек. Сохраните изменения через Save and deploy. Сервер закодирует пароль при запуске. Полный URL со своим паролем имеет приоритет. Пароли для входа в панель остаются в `OPSDESK_PASSWORDS`.
 
+**Фиксированный адрес Supabase.** Для отдельного сервиса на Render можно указать в Start Command только открытые параметры из Session pooler. Замените обозначения проекта и хоста на свои.
+
+```sh
+OPSDESK_SUPABASE_POOLER='postgres.<project-ref>@<pooler-host>' pnpm start
+```
+
+Этот режим использует порт 5432, базу postgres и TLS. Задайте пароль через `OPSDESK_DATABASE_PASSWORD` в Environment. При заданном адресе он имеет приоритет. Если отдельного пароля нет, сервер принимает обычный URL той же базы или пароль, ранее введённый в поле URL. В Start Command пароль добавлять нельзя.
+
 **Импорт файла.** В Environment выберите Environment Variables → Add Variable → Import from .env. Если файл уже загружен через Secret Files с точным именем `.env`, сервер прочитает его по пути `/etc/secrets/.env`. Значения из Environment Variables имеют приоритет. Если в URL сервиса пропущен пароль и отдельный пароль не задан, разрешён полный URL из Secret File только при совпадении всех остальных частей строки подключения. На Render вход по паролю и защищённые cookies включаются автоматически. [Документация Render](https://render.com/docs/configure-environment-variables)
 
 **Как подготовить пароли.** В локальном терминале Node.js следующая команда создаст JSON с уникальными случайными паролями. Выполняйте её в приватном окне без записи экрана. Сохраните результат в менеджере паролей и скопируйте целиком в значение `OPSDESK_PASSWORDS` без внешних кавычек. Не добавляйте вывод в документацию или журнал сборки.

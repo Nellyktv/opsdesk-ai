@@ -166,3 +166,49 @@ it('supports a separate password in the same secret file', () => {
   );
   expect(env.OPSDESK_DATABASE_URL).toBe(database);
 });
+
+const pooler = 'postgres.abcdefghijklmnopqrst@aws-1-eu-west-1.pooler.supabase.com';
+const poolerUrl = 'postgresql://' + pooler + ':5432/postgres?sslmode=require';
+const poolerParams = {
+  RENDER: 'true',
+  OPSDESK_SUPABASE_POOLER: pooler,
+  OPSDESK_PASSWORDS: passwords,
+};
+it.each([
+  { OPSDESK_DATABASE_PASSWORD: 'x&?#:/$%+ @1' },
+  { OPSDESK_DATABASE_URL: 'x&?#:/$%+ @1' },
+  { OPSDESK_DATABASE_URL: 'old', OPSDESK_DATABASE_PASSWORD: 'x&?#:/$%+ @1' },
+  { OPSDESK_DATABASE_URL: poolerUrl, OPSDESK_DATABASE_PASSWORD: 'x&?#:/$%+ @1' },
+])('builds a TLS session connection with the configured Supabase endpoint %#', (input) => {
+  const env = { ...poolerParams, ...input };
+  configureRender(env, () => '');
+  const url = new URL(env.OPSDESK_DATABASE_URL);
+  expect(decodeURIComponent(url.password)).toBe('x&?#:/$%+ @1');
+  url.password = '';
+  expect(url.href).toBe(poolerUrl);
+  expect(env).not.toHaveProperty('OPSDESK_DATABASE_PASSWORD');
+});
+
+it('preserves the full connection to the configured project', () => {
+  const full = poolerUrl.replace('@', ':synthetic@');
+  const env = { ...poolerParams, OPSDESK_DATABASE_URL: full };
+  configureRender(env, () => '');
+  expect(env.OPSDESK_DATABASE_URL).toBe(full);
+});
+
+it.each([
+  { OPSDESK_SUPABASE_POOLER: pooler + '.invalid', OPSDESK_DATABASE_PASSWORD: 'test' },
+  { OPSDESK_DATABASE_URL: database },
+  { OPSDESK_DATABASE_URL: 'https://example.invalid' },
+  {
+    OPSDESK_DATABASE_URL: poolerUrl
+      .replace('sslmode=require', 'sslmode=disable')
+      .replace('@', ':synthetic@'),
+  },
+  { OPSDESK_DATABASE_URL: 'a\nb' },
+  {},
+])('rejects invalid pooler configurations without echoing credentials %#', (input) => {
+  expect(() => configureRender({ ...poolerParams, ...input }, () => '')).toThrow(
+    /^RENDER_CONFIG_REQUIRED: OPSDESK_(SUPABASE_POOLER|DATABASE_URL|DATABASE_PASSWORD) \[[a-z]+:environment\]$/,
+  );
+});
