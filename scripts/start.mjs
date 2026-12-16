@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
+import { configureRender } from './render.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -13,6 +14,7 @@ const checkFlash = process.argv[2] === 'eval-deepseek';
 const mode = checkFlash ? 'eval' : (process.argv[2] ?? 'app');
 const isTest = ['test', 'browser', 'eval', 'workflow'].includes(mode);
 const env = { ...process.env };
+if (!isTest) configureRender(env);
 const keySource = resolve('.opsdesk/deepseek-source');
 const localKey = () => {
   if (env.NODE_ENV === 'production' || !existsSync(keySource)) return;

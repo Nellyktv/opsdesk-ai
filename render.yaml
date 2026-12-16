@@ -7,7 +7,7 @@ services:
     region: frankfurt
     autoDeployTrigger: 'off'
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build
-    startCommand: test -n "$OPSDESK_DATABASE_URL" && test -n "$OPSDESK_PASSWORDS" && OPSDESK_PORT="$PORT" pnpm start
+    startCommand: pnpm start
     healthCheckPath: /api/auth/config
     envVars:
       - key: NODE_ENV

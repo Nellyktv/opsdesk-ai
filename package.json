@@ -10,7 +10,7 @@
     "dev:api": "node scripts/start.mjs dev",
     "dev:web": "pnpm --filter @opsdesk/web dev",
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
-    "test": "pnpm -r --workspace-concurrency=1 --if-present test",
+    "test": "vitest run --root scripts --maxWorkers=1 render.test.mjs && pnpm -r --workspace-concurrency=1 --if-present test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
